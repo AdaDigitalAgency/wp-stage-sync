@@ -29,7 +29,7 @@ The confirm screen shows each item with its staging and live path. Enter starts.
 
 ### What a promote does
 
-1. **Validate.** Refuse when the live and staging webroots, or their `wp-content` folders, resolve to the same folder. Refuse when a selected item no longer exists on staging.
+1. **Validate.** Refuse when the live and staging webroots, or their `wp-content` folders, resolve to the same folder. Refuse when a selected item no longer exists on staging, or when the item itself is a symbolic link on live.
 2. **Back up.** Write the live copy of each selected item to `~/.config/wp-stage-sync/sites/<site>/backups/<timestamp>.tar.gz`, with a `<timestamp>.json` that lists the items and their live paths. An item that does not exist on live is listed in the JSON but not archived, so a restore knows to remove it. Symlinks are stored as links, never followed. The archive is closed and synced to disk before it counts as a backup; if the backup fails, nothing on live has changed.
 3. **Retention.** Delete the oldest backups of the site beyond `backup_retention` (default 5).
 4. **Copy.** For each item, `rsync -a --delete <staging item>/ <live item>/` for a folder, or `rsync -a <file> <live file>` for a single must-use plugin file. Then `chown -R` gives the copied files the owner and group of live's `wp-content/`, because `rsync -a` would keep staging's owner.
@@ -38,10 +38,14 @@ The confirm screen shows each item with its staging and live path. Enter starts.
 
 Things a promote does not do:
 
-- It does not change ownership. rsync `-a` keeps the staging owner and permissions when it runs as root. If the two sites run as different users, check the owner of the promoted folders on live.
+- It does not change file permissions to match live. rsync `-a` keeps the staging permissions; only the owner and group follow live.
 - It does not activate, deactivate or update a plugin in the database, and does not run database migrations a new version may need.
 - It does not copy `uploads`, other `wp-content` folders, or core files.
-- The flush in step 6 loads live's plugins and clears live's whole object cache. If staging shares that Redis database or Memcached server, staging's cache is cleared too.
+
+The flush in step 6 loads live's WordPress with its must-use plugins, its theme and all plugins except cache and CDN plugins. In two cases it clears more than live's keys:
+
+- With Object Cache Pro, it flushes live's Redis database index. Any other site on that index is flushed too.
+- When another site's key prefix starts with live's prefix, for example `shop` on live and `shop_stage` on staging, that site's keys are deleted too.
 
 ## Restore
 
@@ -63,7 +67,13 @@ A restore:
 
 A restore does not make a new backup first. If you need the current live state, copy it by hand before you restore.
 
-Backups hold regular files and folders only. A live item that contains a symbolic link usually cannot be archived: the backup step fails and the promote stops before anything on live changes.
+### Symbolic links
+
+A symbolic link inside a theme or plugin is stored and restored as a link. The files it points to are not in the backup.
+
+A theme, plugin or must-use plugin that is itself a symbolic link on live is refused by promote and restore, before anything on live changes. The backup would hold only the link, and rsync would write into the folder the link points to. Update the link's target by hand, or replace the link with a real folder first.
+
+Version 0.8.0 did not refuse this. Its backup of such an item holds only the link, so a restore of that backup is refused too.
 
 ## Backups
 

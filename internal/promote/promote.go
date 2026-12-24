@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -86,11 +87,23 @@ func listAll(dir string) []string {
 	return names
 }
 
-// ValidatePromote checks that all selected items exist on staging.
+// isSymlink reports whether path itself is a symbolic link.
+func isSymlink(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&os.ModeSymlink != 0
+}
+
+// ValidatePromote checks that all selected items exist on staging and that no
+// live item is a symlink: the backup would hold only the link, while rsync
+// --delete would write through it into the link's target.
 func ValidatePromote(items []SelectedItem) error {
 	for _, item := range items {
 		if _, err := os.Stat(item.StagePath); os.IsNotExist(err) {
 			return fmt.Errorf("%s %q does not exist on staging at %s", item.Type, item.Name, item.StagePath)
+		}
+		if isSymlink(item.LivePath) {
+			return fmt.Errorf("%s %q on live is a symbolic link. Nothing was changed. Its target cannot be backed up: %s",
+				item.Type, item.Name, item.LivePath)
 		}
 	}
 	return nil
@@ -363,10 +376,11 @@ func Execute(items []SelectedItem, livePath, archivePath string, log progress.Lo
 	settings := config.LoadSettings()
 	if settings.AutoCacheFlush {
 		log.Step("Flushing cache on live site")
-		if err := flushCache(livePath, log); err != nil {
-			log.Detail(fmt.Sprintf("Cache flush warning: %v", err))
+		if err := flushCache(livePath); err != nil {
+			log.Detail(fmt.Sprintf("WARNING: live object cache not flushed: %v", err))
+		} else {
+			log.StepDone("Cache flushed")
 		}
-		log.StepDone("Cache flushed")
 	}
 
 	return nil
@@ -411,6 +425,19 @@ func RestoreFromBackup(archivePath string, meta *BackupMeta, livePath string, lo
 	log.Detail("Extracting backup archive")
 	if err := extractTarGz(archivePath, tmpDir); err != nil {
 		return fmt.Errorf("extracting archive: %w", err)
+	}
+
+	// Check every item first, so a refusal never leaves live half restored.
+	for _, item := range meta.Items {
+		extractedPath := filepath.Join(tmpDir, string(item.Type), item.Name)
+		if isSymlink(extractedPath) {
+			// Version 0.8.0 made such backups.
+			return fmt.Errorf("the backup of %s %q holds only a symbolic link, not its files. Nothing was restored", item.Type, item.Name)
+		}
+		if _, err := os.Lstat(extractedPath); err == nil && isSymlink(item.LivePath) {
+			return fmt.Errorf("%s %q on live is a symbolic link. Nothing was restored. A restore would write into its target: %s",
+				item.Type, item.Name, item.LivePath)
+		}
 	}
 
 	for i, item := range meta.Items {
@@ -459,8 +486,8 @@ func RestoreFromBackup(archivePath string, meta *BackupMeta, livePath string, lo
 	settings := config.LoadSettings()
 	if settings.AutoCacheFlush {
 		log.Detail("Flushing cache after restore")
-		if err := flushCache(livePath, log); err != nil {
-			log.Detail(fmt.Sprintf("Cache flush warning: %v", err))
+		if err := flushCache(livePath); err != nil {
+			log.Detail(fmt.Sprintf("WARNING: live object cache not flushed: %v", err))
 		}
 	}
 
@@ -595,17 +622,16 @@ func BackupArchivePath(domain, timestamp string) (string, error) {
 
 // flushCache flushes live's object cache with the same scope rules as the
 // sync: only live's keys, or a skip when the drop-in's flush would clear a
-// whole shared server. Cache and CDN plugins are skipped, so no purge hook
-// runs.
-func flushCache(wpPath string, log progress.Logger) error {
+// whole shared server. A skip is returned as an error with the reason. Cache
+// and CDN plugins are skipped, so no purge hook runs.
+func flushCache(wpPath string) error {
 	wpBase, err := wpcli.Resolve()
 	if err != nil {
 		return err
 	}
 	args, skip := sync.ScopedFlushArgs(wpBase, wpPath)
 	if skip != "" {
-		log.Detail("WARNING: live object cache not flushed: " + skip)
-		return nil
+		return errors.New(skip)
 	}
 	out, err := exec.Command(args[0], args[1:]...).CombinedOutput()
 	return sync.CommandError(err, out)

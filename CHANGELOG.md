@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A promote could overwrite files that its backup did not hold.** When a live theme, plugin or must-use plugin was itself a symbolic link, 0.8.0 stored only the link and then wrote into the folder it points to, with `--delete`. A restore reported success without the files, and removed a relative link from live. Promote and restore now refuse such an item before any change. Restore also refuses a 0.8.0 backup that holds only a link.
+- Promote no longer prints "Cache flushed" after a live cache flush that was skipped or failed. A failed flush is now in the warning list of the TUI done screen, after a restore too.
+- Documentation: the pages on the run lock, file ownership after a promote, the scope of the live cache flush, Powered Cache and symbolic links in backups described the behaviour before 0.8.0.
+
 ## [0.8.0] - 2026-11-03
 
 ### Added

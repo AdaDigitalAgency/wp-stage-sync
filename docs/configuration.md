@@ -117,7 +117,7 @@ The list is `DefaultExcludes` in [`internal/sync/sync.go`](../internal/sync/sync
 | Field | Default | Meaning |
 |---|---|---|
 | `backup_retention` | `5` | Promote backups kept per site. After each new backup the oldest are deleted. A value of 0 or less counts as 5. |
-| `auto_cache_flush` | `true` | Run `wp cache flush` on live after a promote or a restore, and flush the object cache on staging at the end of a sync. When false, the sync skips its object cache flush (the dry run shows `[skip] … (auto cache flush disabled in settings)`); the page cache clears still run. |
+| `auto_cache_flush` | `true` | Flush live's object cache after a promote or a restore ([scoped](promote-and-restore.md#what-a-promote-does)), and flush the object cache on staging at the end of a sync. When false, the sync skips its object cache flush (the dry run shows `[skip] … (auto cache flush disabled in settings)`); the page cache clears still run. |
 | `whats_new_seen` | empty | The newest version whose "What's new" lines the TUI has shown. |
 
 A missing or unreadable `settings.json` gives the defaults. Edit it in the TUI with `s`; see [the interactive app](interactive.md#settings).

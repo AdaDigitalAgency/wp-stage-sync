@@ -19,6 +19,7 @@ Each guardrail stops the run with an error. The exact messages and fixes are in 
 | Object Cache Pro database | Preflight | Staging and live on the same Redis database index, or an index that cannot be read. |
 | Object cache probe | Preflight | Staging and live that share object cache keys. |
 | Stage inside live | Preflight | One webroot inside the other (live paths in copied files could not be told apart from staging paths). |
+| Symlinked live item | Promote, restore | A theme, plugin or must-use plugin that is itself a symbolic link on live. |
 | Same `wp-content` | Promote | Live and staging `wp-content` folders that resolve to the same folder. |
 | Restore path | Restore | Archive members outside the extraction folder; removals outside live `wp-content/`. |
 
@@ -56,7 +57,7 @@ In the default sync:
 
 ## Live integrations on staging
 
-The import copies live's CDN, Cloudflare, Sucuri and Varnish credentials to the staging database. Right after the import, before any WordPress code runs on staging, the sync clears them on staging, and every staging WP-CLI command skips cache and CDN plugins. Copied config files and stored paths are rewritten, so staging never loads live's plugin code or deletes live's cache and minified files. The full list is in [cache plugins](cache-plugins.md), with the gaps: Powered Cache's Cloudflare settings and NitroPack's connection are not changed, and credentials in the staging `wp-config.php` only cause a warning.
+The import copies live's CDN, Cloudflare, Sucuri and Varnish credentials to the staging database. Right after the import, before any WordPress code runs on staging, the sync clears them on staging, and every staging WP-CLI command skips cache and CDN plugins. Copied config files and stored paths are rewritten, so staging never loads live's plugin code or deletes live's cache and minified files. The full list is in [cache plugins](cache-plugins.md), with the gaps: NitroPack's connection is not changed, and credentials in the staging `wp-config.php` only cause a warning.
 
 ## Database connections
 

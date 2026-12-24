@@ -74,7 +74,7 @@ The folder name is also a fallback host. The sync takes each site's host from it
 
 After rsync, the staging `wp-content/` is set with `chown -R` to the user and group that own the staging webroot folder. If that folder cannot be read, `33:33` is used (`www-data` on Debian and Ubuntu; another user on other systems). Make sure the staging webroot itself is owned by the site's user before the first sync.
 
-rsync runs with `-a`, so files keep live's permissions. Promote does not change ownership; see [promote and restore](promote-and-restore.md).
+rsync runs with `-a`, so files keep live's permissions. Promote and restore give the copied files the owner and group of live's `wp-content/`; see [promote and restore](promote-and-restore.md).
 
 ## rsync
 

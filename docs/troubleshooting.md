@@ -260,13 +260,21 @@ Check an item with Space.
 
 The item was removed from staging after the list was shown.
 
+**`<type> "<name>" on live is a symbolic link. Nothing was changed. …` / `… Nothing was restored. …`**
+
+The live item is itself a symbolic link. A promote or restore would write into the folder it points to, which the backup does not hold. Nothing on live changed. Update the link's target by hand, or replace the link with a real folder first.
+
+**`restore: the backup of <type> "<name>" holds only a symbolic link, not its files. Nothing was restored`**
+
+Version 0.8.0 made this backup from a live item that was a symbolic link. The files are not in the archive. Restore them from another backup.
+
 **`SAFETY: live and stage wp-content paths are identical (<path>) — aborting to protect production`**
 
 The two `wp-content` folders are the same folder, for example through a symlink.
 
 **`backup: archiving <type> <name>: …`**
 
-The live copy could not be archived, for example because it contains a symbolic link. Nothing on live changed.
+The live copy could not be archived, for example because a file cannot be read or the disk is full. Nothing on live changed.
 
 **`promote failed for <type> <name>: … — live restored from backup`**
 
@@ -284,13 +292,13 @@ The archive has a member that would be written outside the temporary folder. It 
 
 The backup's JSON names a path outside live `wp-content/`. It was not deleted.
 
-**`Retention cleanup warning: …` / `Cache flush warning: …`**
+**`Retention cleanup warning: …`**
 
-Old backups could not be deleted, or `wp cache flush` on live failed. The promote itself succeeded.
+Old backups could not be deleted. The promote itself continues.
 
 **`WARNING: live object cache not flushed: …`**
 
-After a promote or restore, live's object cache was not flushed, because the drop-in's flush would also clear other sites on the same server (for example Redis Object Cache without `WP_REDIS_PREFIX`). Flush live's cache by hand if the new code needs it, or give live a key prefix.
+After a promote or restore, live's object cache was not flushed. Either the drop-in's flush would also clear other sites on the same server (for example Redis Object Cache without `WP_REDIS_PREFIX`), or the WP-CLI command failed. The promote or restore itself succeeded. Flush live's cache by hand if the new code needs it, or give live a key prefix.
 
 ## Settings and updates
 

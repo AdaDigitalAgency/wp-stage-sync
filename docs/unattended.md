@@ -91,7 +91,7 @@ Run the sync as the same user that set it up, because the configuration is read 
 30 3 * * * root /usr/local/bin/wp-stage-sync -u -s example.com >> /var/log/wp-stage-sync-example.com.log 2>&1
 ```
 
-Give each site its own line with its own `--site`. Do not run two syncs of the same site at the same time: the tool takes no lock.
+Give each site its own line with its own `--site`. A sync locks both webroots: a second run on the same site stops at once with an error, it does not wait. The lock files are in `~/.config/wp-stage-sync/locks/`, so runs by different system users do not block each other. Use the same user for all runs of a site.
 
 ## Dry run
 
