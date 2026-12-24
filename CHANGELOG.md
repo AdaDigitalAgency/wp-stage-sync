@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Fixed
 
 - **A promote could overwrite files that its backup did not hold.** When a live theme, plugin or must-use plugin was itself a symbolic link, 0.8.0 stored only the link and then wrote into the folder it points to, with `--delete`. A restore reported success without the files, and removed a relative link from live. Promote and restore now refuse such an item before any change. Restore also refuses a 0.8.0 backup that holds only a link.
